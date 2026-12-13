@@ -62,9 +62,17 @@ def load_model(model_path: str):
     try:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        print(f"  Backend : Transformers ({'CUDA' if torch.cuda.is_available() else 'CPU'})")
         tokenizer = AutoTokenizer.from_pretrained(model_path)
-        model = AutoModelForCausalLM.from_pretrained(model_path)
+        if torch.cuda.is_available():
+            model = AutoModelForCausalLM.from_pretrained(
+                model_path,
+                device_map="auto",
+                torch_dtype="auto",
+                attn_implementation="eager",
+            )
+        else:
+            model = AutoModelForCausalLM.from_pretrained(model_path)
+        print(f"  Backend : Transformers ({model.device.type.upper()})")
         return model, tokenizer, "transformers"
     except ImportError:
         print("❌  No ML backend found. Install mlx-lm (Mac) or transformers (other).")
